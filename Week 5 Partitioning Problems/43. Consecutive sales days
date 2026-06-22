@@ -1,0 +1,82 @@
+Finding **consecutive sales days** is a variation of the classic "Gaps and Islands" problem in data analytics. Businesses use this query to identify sales consistency, recognize top-performing sales representatives, or analyze product velocity streaks.
+
+The main challenge is handling gaps: if a store or salesperson makes sales on Jan 1st, 2nd, and 3rd, misses the 4th, and sells again on the 5th, your query must recognize that a 3-day streak ended and a new streak started.
+
+---
+
+## 1. Setup: The Sales Ledger
+
+Let's build a transactional `sales` table where Salesman 1 achieves a 3-day streak, drops off, and sells again later. Salesman 2 makes sales but misses days in between.
+
+```sql
+CREATE TABLE daily_sales (
+    salesman_id INT,
+    sale_date DATE,
+    revenue DECIMAL(10,2)
+);
+
+INSERT INTO daily_sales VALUES 
+(1, '2026-01-01', 500.00),  -- Day 1 (Streak starts)
+(1, '2026-01-02', 350.00),  -- Day 2 (Streak continues)
+(1, '2026-01-03', 1200.00), -- Day 3 (Streak achieved!)
+(1, '2026-01-06', 450.00),  -- Gap! The streak broke on the 4th and 5th.
+(2, '2026-01-01', 150.00),
+(2, '2026-01-03', 600.00);  -- Missed Jan 2nd (Not consecutive)
+
+```
+
+---
+
+## 2. The Solution: The "Date - Row Number" Trick
+
+To track consecutive streaks of any length, we apply a mathematical property of sequences: **If you subtract a sequential row number (1, 2, 3...) from a sequence of consecutive dates, the resulting date will remain exactly the same.**
+
+When a gap occurs, the date sequence jumps forward but the row number only increments by 1. This break in alignment causes the subtraction to generate a brand-new anchor date.
+
+```sql
+WITH RankedSales AS (
+    -- 1. Use DISTINCT just in case a salesman makes multiple sales on the SAME day
+    SELECT DISTINCT 
+        salesman_id, 
+        sale_date
+    FROM daily_sales
+),
+StreakGroups AS (
+    -- 2. Subtract the row number from the sale date to create a stable group identifier
+    SELECT 
+        salesman_id,
+        sale_date,
+        ROW_NUMBER() OVER (PARTITION BY salesman_id ORDER BY sale_date) AS rn,
+        sale_date - INTERVAL (ROW_NUMBER() OVER (PARTITION BY salesman_id ORDER BY sale_date)) DAY AS streak_group_id
+    FROM RankedSales
+)
+-- 3. Group by the salesman and their specific streak identifier to find the length of each streak
+SELECT 
+    salesman_id,
+    MIN(sale_date) AS streak_start_date,
+    MAX(sale_date) AS streak_end_date,
+    COUNT(*) AS consecutive_sales_days
+FROM StreakGroups
+GROUP BY salesman_id, streak_group_id
+HAVING COUNT(*) >= 3; -- Filter to find streaks of 3 or more consecutive days
+
+```
+
+---
+
+## 3. The Math Explained Line-by-Line
+
+Look at how the intermediate data inside `StreakGroups` maps out for Salesman 1. Because the dates and row numbers increase at the exact same speed from Jan 1st to Jan 3rd, the `streak_group_id` calculates to a perfectly stable fixed date (`2025-12-31`):
+
+| salesman_id | sale_date | row_number (`rn`) | sale_date - rn (`streak_group_id`) | Reality |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-01-01 | 1 | **2025-12-31** | 🏝️ *Island (Consecutive)* |
+| 1 | 2026-01-02 | 2 | **2025-12-31** | 🏝️ *Island (Consecutive)* |
+| 1 | 2026-01-03 | 3 | **2025-12-31** | 🏝️ *Island (Consecutive)* |
+| 1 | 2026-01-06 | 4 | **2026-01-02** *(Value Changed!)* | 🌊 *Gap broke the streak* |
+
+### ⚠️ A Crucial Trap: Multiple Sales Per Day
+
+If a salesperson makes 5 sales on January 2nd, a raw transactional log will have 5 rows for that single date. If you blindly apply `ROW_NUMBER()` over those rows, it will count up (1, 2, 3, 4, 5) while the date stays frozen on January 2nd. This will instantly break the subtraction math.
+
+Always feed your window function clean, deduplicated dates using a **`SELECT DISTINCT`** or a `GROUP BY salesman_id, sale_date` subquery first, as shown in Step 1 of the query.
