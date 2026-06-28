@@ -1,0 +1,19 @@
+-- Dynamic Pivot
+-- Dynamic SQL
+-- XML Parsing
+-- JSON Parsing
+-- String Split
+-- Regex in SQL
+-- Cross Apply
+-- Outer Apply
+-- Merge vs Insert
+-- Temp Table vs CTE
+-- Temp Table vs Table Variable
+-- Delete Duplicate Rows
+-- Median Calculation
+-- Percentile Calculation
+-- Market Basket Analysis
+-- Recursive Calendar Generation
+-- Slowly Changing Dimensions End-to-End
+-- Data Quality Checks
+-- Audit Framework Design
