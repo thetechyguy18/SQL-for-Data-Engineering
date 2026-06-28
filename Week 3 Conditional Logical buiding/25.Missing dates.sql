@@ -49,14 +49,17 @@ ORDER BY timeline.calendar_date;
 -- ### MySQL 8.0+ / SQL Server Solution
 
 -- ```sql
-WITH RECURSIVE Timeline AS (
-    -- Start Date
+WITH Timeline AS (
+    -- 1. Base Case / Anchor Member
     SELECT CAST('2026-01-01' AS DATE) AS calendar_date
+    
     UNION ALL
-    -- Increment Step down to End Date
-    SELECT calendar_date + INTERVAL 1 DAY
+    
+    -- 2. Recursive Member (Using DATEADD instead of INTERVAL)
+    SELECT DATEADD(day, 1, calendar_date)
     FROM Timeline
-    WHERE calendar_date < '2026-01-05'
+    -- 3. Termination Condition
+    WHERE calendar_date < CAST('2026-01-05' AS DATE)
 )
 SELECT 
     t.calendar_date,
@@ -64,7 +67,6 @@ SELECT
 FROM Timeline t
 LEFT JOIN registrations r ON t.calendar_date = r.reg_date
 ORDER BY t.calendar_date;
-
 ```
 
 -- ---

@@ -2,7 +2,24 @@
 
 -- ### Question 1: Performance Bonus Allocation
 
--- > **The Challenge:** Write a query to display each employee's name, department ID, and a calculated "Holiday Bonus" amount. If an employee belongs to Department 1 (HR), their bonus is 10% of their salary. If they belong to Department 2 (IT), their bonus is 15%. For all other departments (including unassigned employees), the bonus is a flat 5%.
+-- > **The Challenge:** Write a query to display each employee's name, department ID, and a calculated "Holiday Bonus" amount. If an employee belongs to Department 1 (HR), their bonus is 10% of their salary. If they belong to Department 2 (IT), their bonus is 15%. For all other departments (including unassigned employees), the bonus is a flat 5%.-- Create the retail_customers table
+CREATE TABLE retail_customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(100),
+    email VARCHAR(255)
+);
+
+-- Insert sample records
+INSERT INTO retail_customers (customer_id, customer_name, email) VALUES
+(1, 'Alice Smith', 'alice.smith@gmail.com'),
+(2, 'Bob Jones', 'bob.j@email.com'),
+(3, 'Charlie Brown', 'charlie@yahoo.com'),
+(4, 'Diana Prince', 'diana.p@email.com'),
+(5, 'Evan Wright', 'evan.w@outlook.com'),
+(6, 'Fiona Gallagher', 'fiona@email.com'),
+(7, 'George Clark', 'george@hotmail.com');
+
+
 
 -- ### Question 2: Market Segmentation Summary
 

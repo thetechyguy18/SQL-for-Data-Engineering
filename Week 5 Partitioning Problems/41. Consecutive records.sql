@@ -67,12 +67,12 @@ WITH StreakGroups AS (
     SELECT 
         user_id,
         login_date,
-        -- The Magic Formula: Subtracting sequential integers from consecutive dates
         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) AS rn,
-        login_date - INTERVAL (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date)) DAY AS streak_group_id
+        -- SQL Server Magic Formula: Subtracting rn days from the login_date
+        DATEADD(day, -ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date), login_date) AS streak_group_id
     FROM user_logins
 )
--- Now we simply group by that calculated group ID to find streak lengths
+-- Group by the calculated group ID to find streak lengths
 SELECT 
     user_id,
     MIN(login_date) AS streak_start,
@@ -80,7 +80,8 @@ SELECT
     COUNT(*) AS consecutive_days
 FROM StreakGroups
 GROUP BY user_id, streak_group_id
-HAVING COUNT(*) >= 3; -- Filter for streaks of 3 or more days
+HAVING COUNT(*) >= 3
+ORDER BY user_id, streak_start;-- Filter for streaks of 3 or more days
 
 ```
 
